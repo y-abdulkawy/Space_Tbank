@@ -1,54 +1,130 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
-<meta charset="UTF-8api
+<meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>كويز — Space Weather</title>
 <style>
   * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
-  body { background: linear-gradient(135deg, #0f172a, #1e3a8a); color: #e2e8f0;
-         min-height: 100vh; margin: 0; padding: 20px; display: flex;
-         align-items: center; justify-content: center; }
-  .card { background: #1e293b; border-radius: 16px; padding: 28px; max-width: 720px;
-          width: 100%; box-shadow: 0 10px 40px rgba(0,0,0,.4); }
-  h1 { color: #38bdf8; margin-top: 0; font-size: 1.4rem; text-align: center; }
-  .sub { color: #94a3b8; text-align: center; margin-bottom: 22px; font-size: .95rem; }
-  .section { margin-bottom: 18px; }
-  .section h3 { color: #38bdf8; font-size: 1rem; margin-bottom: 10px; font-weight: 600; }
-  input[type="number"] { width: 100%; padding: 10px 12px; border-radius: 8px;
-    border: 1px solid #334155; background: #0f172a; color: #e2e8f0; font-size: 1rem; }
-  .radio-group { display: flex; gap: 10px; margin-bottom: 16px; }
-  .radio-btn { flex: 1; padding: 12px; background: #334155; border-radius: 8px;
+  body {
+    background: linear-gradient(135deg, #0f172a, #1e3a8a);
+    color: #e2e8f0; min-height: 100vh; margin: 0; padding: 20px;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .card {
+    background: #1e293b; border-radius: 16px; padding: 32px;
+    max-width: 900px; width: 100%;
+    box-shadow: 0 10px 40px rgba(0,0,0,.4);
+  }
+  h1 { color: #38bdf8; margin-top: 0; font-size: 1.6rem; text-align: center; }
+  .sub { color: #94a3b8; text-align: center; margin-bottom: 24px; font-size: 1rem; }
+  .section { margin-bottom: 20px; }
+  .section h3 { color: #38bdf8; font-size: 1.1rem; margin-bottom: 12px; font-weight: 600; }
+  input[type="number"] {
+    width: 100%; padding: 14px 16px; border-radius: 10px;
+    border: 1px solid #334155; background: #0f172a; color: #e2e8f0;
+    font-size: 1.1rem;
+  }
+  .radio-group { display: flex; gap: 12px; margin-bottom: 18px; }
+  .radio-btn {
+    flex: 1; padding: 14px; background: #334155; border-radius: 10px;
     cursor: pointer; text-align: center; border: 2px solid transparent;
-    transition: .2s; user-select: none; }
+    transition: .2s; user-select: none; font-size: 1rem; font-weight: 600;
+  }
   .radio-btn.active { background: #0c4a6e; border-color: #38bdf8; color: #38bdf8; }
-  .btn { padding: 12px 20px; background: #38bdf8; color: #0f172a; border: none;
-         border-radius: 8px; font-weight: bold; cursor: pointer; font-size: 1rem;
-         width: 100%; margin-top: 8px; }
+
+  .btn {
+    padding: 14px 20px; background: #38bdf8; color: #0f172a;
+    border: none; border-radius: 10px; font-weight: bold; cursor: pointer;
+    font-size: 1.05rem; width: 100%; margin-top: 10px; transition: .2s;
+  }
   .btn:hover { background: #0ea5e9; }
   .btn:disabled { opacity: .5; cursor: not-allowed; }
   .btn.secondary { background: #334155; color: #e2e8f0; }
   .btn.secondary:hover { background: #475569; }
-  .progress { height: 8px; background: #334155; border-radius: 4px; overflow: hidden; margin-bottom: 18px; }
+
+  .progress { height: 8px; background: #334155; border-radius: 4px; overflow: hidden; margin-bottom: 20px; }
   .progress-bar { height: 100%; background: #38bdf8; width: 0%; transition: width .3s; }
-  .q-header { display: flex; justify-content: space-between; color: #94a3b8;
-              font-size: .9rem; margin-bottom: 12px; }
-  .question { font-size: 1.05rem; margin-bottom: 16px; line-height: 1.6; }
-  .options { display: flex; flex-direction: column; gap: 10px; }
-  .option { padding: 12px 16px; background: #334155; border: 2px solid transparent;
-            border-radius: 8px; cursor: pointer; transition: .2s; }
-  .option:hover { background: #475569; }
-  .option.correct { background: #065f46; border-color: #10b981; }
-  .option.wrong { background: #7f1d1d; border-color: #ef4444; }
-  .feedback { margin-top: 14px; padding: 12px; border-radius: 8px; background: #334155; display: none; }
+
+  .q-header {
+    display: flex; justify-content: space-between; align-items: center;
+    color: #94a3b8; font-size: 1rem; margin-bottom: 14px;
+  }
+  .num-badge {
+    display: inline-block; background: #0c4a6e; color: #38bdf8;
+    padding: 4px 12px; border-radius: 8px; font-size: .95rem; font-weight: bold;
+  }
+
+  /* 🔠 السؤال */
+  .question {
+    font-size: 1.35rem; font-weight: 600; line-height: 1.65;
+    color: #f1f5f9; margin-bottom: 22px;
+    padding: 18px; background: #0f172a; border-radius: 12px;
+    border-right: 4px solid #38bdf8;
+  }
+
+  /* 📦 الاختيارات */
+  .options {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    margin-bottom: 10px;
+  }
+  .option {
+    padding: 18px 16px;
+    background: #334155;
+    border: 2px solid #475569;
+    border-radius: 12px;
+    cursor: pointer;
+    transition: .2s;
+    font-size: 1.1rem;
+    line-height: 1.5;
+    min-height: 70px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    text-align: right;
+  }
+  .option:hover {
+    background: #475569;
+    border-color: #38bdf8;
+    transform: translateY(-2px);
+  }
+  .option .opt-index {
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 30px; height: 30px; min-width: 30px;
+    background: #0f172a; color: #38bdf8;
+    border-radius: 50%; font-weight: bold; font-size: .95rem;
+  }
+  .option .opt-text { text-transform: capitalize; }
+  .option.correct {
+    background: #065f46; border-color: #10b981; color: #fff;
+  }
+  .option.correct .opt-index { background: #10b981; color: #fff; }
+  .option.wrong {
+    background: #7f1d1d; border-color: #ef4444; color: #fff;
+  }
+  .option.wrong .opt-index { background: #ef4444; color: #fff; }
+
+  .feedback {
+    margin-top: 16px; padding: 16px; border-radius: 10px;
+    background: #334155; font-size: 1.05rem; display: none;
+  }
   .feedback.show { display: block; }
+
   .result { text-align: center; }
-  .result .score { font-size: 2.4rem; color: #38bdf8; font-weight: bold; margin: 12px 0; }
-  .result .pct { color: #94a3b8; margin-bottom: 20px; }
-  .err { color: #ef4444; text-align: center; margin-top: 10px; min-height: 20px; font-size: .9rem; }
-  .hint { color: #64748b; font-size: .85rem; margin-top: 6px; }
-  .num-badge { display: inline-block; background: #0c4a6e; color: #38bdf8;
-               padding: 2px 8px; border-radius: 6px; font-size: .8rem; font-weight: bold; }
+  .result .score { font-size: 2.6rem; color: #38bdf8; font-weight: bold; margin: 12px 0; }
+  .result .pct { color: #94a3b8; margin-bottom: 20px; font-size: 1.1rem; }
+
+  .err { color: #ef4444; text-align: center; margin-top: 10px; min-height: 20px; font-size: .95rem; }
+  .hint { color: #64748b; font-size: .9rem; margin-top: 8px; }
+
+  @media (max-width: 640px) {
+    .card { padding: 22px; }
+    .question { font-size: 1.15rem; padding: 14px; }
+    .options { grid-template-columns: 1fr; }
+    .option { font-size: 1rem; padding: 16px 14px; min-height: 60px; }
+  }
 </style>
 </head>
 <body>
@@ -56,7 +132,7 @@
 
 <script>
 // ═══════════════════════════════════════════════════
-// رابط الـ Web App URL (اللي جبته من Apps Script)
+// رابط الـ Web App URL الجديد
 // ═══════════════════════════════════════════════════
 const API_URL = 'https://script.google.com/macros/s/AKfycbziZ_4WHXWRIi_vhzjpFgbyNZWpP-3bpez2X3Ab85ZvUM-HWzEzZVIjw1C0bTt0VZLOIw/exec';
 
@@ -65,6 +141,7 @@ let quizQuestions = [];
 let current = 0;
 let score = 0;
 let answered = false;
+let serverCheck = false;  // تلقائي: هل الـ API بيرجع correctIndex أم لا؟
 
 async function loadQuestions() {
   const res = await fetch(API_URL);
@@ -73,6 +150,9 @@ async function loadQuestions() {
   if (!data.ok) throw new Error(data.error || 'خطأ غير معروف');
   if (!Array.isArray(data.questions) || !data.questions.length)
     throw new Error('لم يتم العثور على أسئلة صالحة في الشيت');
+
+  // 🔍 اكتشاف تلقائي: لو مفيش correctIndex → نتحقق من السيرفر
+  serverCheck = !('correctIndex' in data.questions[0]);
   return data.questions;
 }
 
@@ -162,7 +242,12 @@ function renderQuestion() {
     <div class="progress"><div class="progress-bar" style="width:${pct}%"></div></div>
     <div class="question">${esc(q.question)}</div>
     <div class="options">
-      ${q.choices.map(c => `<div class="option" data-index="${c.index}">${c.index}. ${esc(c.text)}</div>`).join('')}
+      ${q.choices.map(c => `
+        <div class="option" data-index="${c.index}">
+          <span class="opt-index">${c.index}</span>
+          <span class="opt-text">${esc(c.text)}</span>
+        </div>
+      `).join('')}
     </div>
     <div class="feedback" id="fb"></div>
     <button class="btn" id="nextBtn" disabled>التالي →</button>
@@ -173,21 +258,51 @@ function renderQuestion() {
   document.getElementById('nextBtn').onclick = () => { current++; renderQuestion(); };
 }
 
-function checkAnswer(el, q) {
+async function checkAnswer(el, q) {
   if (answered) return;
   answered = true;
   const picked = parseInt(el.dataset.index);
-  const correct = q.correctIndex;
+
+  let correctIndex, correctText, isCorrect;
+
+  if (serverCheck) {
+    // 🔒 نسخة v2: التحقق عبر السيرفر
+    try {
+      document.querySelectorAll('.option').forEach(o => o.style.pointerEvents = 'none');
+      const res = await fetch(API_URL, {
+        method: 'POST',
+        body: JSON.stringify({ action: 'check', num: q.num, picked: picked })
+      });
+      const data = await res.json();
+      if (!data.ok) throw new Error(data.error || 'فشل التحقق');
+      correctIndex = data.correctIndex;
+      correctText = data.correctText || q.choices[correctIndex - 1].text;
+      isCorrect = data.correct;
+    } catch (e) {
+      document.querySelectorAll('.option').forEach(o => o.style.pointerEvents = 'auto');
+      answered = false;
+      alert('فشل الاتصال بالسيرفر: ' + e.message);
+      return;
+    }
+  } else {
+    // ⚡ نسخة v1: التحقق من المتصفح
+    correctIndex = q.correctIndex;
+    correctText = q.choices[correctIndex - 1].text;
+    isCorrect = picked === correctIndex;
+  }
+
+  if (isCorrect) score += q.mark || 1;
 
   document.querySelectorAll('.option').forEach(o => {
     const i = parseInt(o.dataset.index);
-    if (i === correct) o.classList.add('correct');
+    if (i === correctIndex) o.classList.add('correct');
     else if (i === picked) o.classList.add('wrong');
   });
 
   const fb = document.getElementById('fb');
-  if (picked === correct) { score += q.mark || 1; fb.textContent = '✅ صحيح!'; }
-  else { fb.textContent = `❌ الإجابة الصحيحة: (${correct}) ${q.choices[correct - 1].text}`; }
+  fb.textContent = isCorrect
+    ? '✅ صحيح!'
+    : `❌ الإجابة الصحيحة: (${correctIndex}) ${correctText}`;
   fb.classList.add('show');
   document.getElementById('nextBtn').disabled = false;
 }
@@ -223,13 +338,14 @@ function esc(s) {
 (async function init() {
   try {
     allQuestions = await loadQuestions();
+    console.log('✅ تم تحميل', allQuestions.length, 'سؤال —', serverCheck ? 'التحقق من السيرفر 🔒' : 'التحقق من المتصفح ⚡');
     renderSetup();
   } catch (e) {
     document.getElementById('app').innerHTML =
       `<p class="err">❌ ${esc(e.message)}</p>
        <p class="hint" style="text-align:center">
-         تأكد أن رابط API_URL صحيح وينتهي بـ /exec<br>
-         وأن النشر Who has access: Anyone
+         تأكد أن النشر Who has access: Anyone<br>
+         وأن الرابط ينتهي بـ /exec
        </p>`;
   }
 })();
