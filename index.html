@@ -5,6 +5,54 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>كويز — Space Weather</title>
 <style>
+ /* إحصائيات */
+.stats-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+  margin: 20px 0;
+}
+.stat-card {
+  background: #0f172a;
+  padding: 18px 12px;
+  border-radius: 12px;
+  text-align: center;
+  border: 2px solid #334155;
+}
+.stat-num {
+  font-size: 1.8rem;
+  font-weight: bold;
+  color: #38bdf8;
+}
+.stat-label {
+  font-size: .85rem;
+  color: #94a3b8;
+  margin-top: 6px;
+}
+.skipped-notice {
+  background: #422006;
+  border: 2px solid #f59e0b;
+  color: #fbbf24;
+  padding: 16px;
+  border-radius: 12px;
+  margin: 16px 0;
+  text-align: center;
+  font-size: 1.05rem;
+  line-height: 1.6;
+}
+.success-notice {
+  background: #064e3b;
+  border: 2px solid #10b981;
+  color: #6ee7b7;
+  padding: 16px;
+  border-radius: 12px;
+  margin: 16px 0;
+  text-align: center;script
+  font-size: 1.05rem;
+}
+@media (max-width: 640px) {
+  .stats-grid { grid-template-columns: repeat(2, 1fr); }
+}
   * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
   body {
     background: linear-gradient(135deg, #0f172a, #1e3a8a);
@@ -141,6 +189,7 @@ let quizQuestions = [];
 let current = 0;
 let score = 0;
 let answered = false;
+let reviewMode = false;  // true = نحل الأسئلة المتروكة فقط
 let serverCheck = false;  // تلقائي: هل الـ API بيرجع correctIndex أم لا؟
 
 async function loadQuestions() {
@@ -204,6 +253,7 @@ function setMode(mode) {
 }
 
 function startQuiz() {
+ 
   const err = document.getElementById('err');
   err.textContent = '';
   const isRandom = document.getElementById('modeRandom').classList.contains('active');
@@ -224,19 +274,31 @@ function startQuiz() {
     if (!selected.length) { err.textContent = 'لا توجد أسئلة في هذا النطاق'; return; }
   }
 
-  quizQuestions = selected; current = 0; score = 0;
-  renderQuestion();
+   quizQuestions = selected;
+   quizState = quizQuestions.map(() => ({ answered: false, correct: false, picked: null }));
+   current = 0;
+   score = 0;
+   reviewMode = false;
+   renderQuestion();
 }
 
 function renderQuestion() {
-  if (current >= quizQuestions.length) return renderResult();
+  if (current >= quizQuestions.length) return endQuiz();
+
   answered = false;
   const q = quizQuestions[current];
-  const pct = Math.round((current / quizQuestions.length) * 100);
+
+  const answeredCount = quizState.filter(s => s.answered).length;
+  const skippedRemaining = quizQuestions.length - answeredCount;
+  const pct = Math.round((answeredCount / quizQuestions.length) * 100);
+
+  const headerLeft = reviewMode
+    ? `<span>🔁 وضع المراجعة — متبقي <strong>${skippedRemaining}</strong> سؤال متروك</span>`
+    : `<span>السؤال ${current + 1} من ${quizQuestions.length}</span>`;
 
   document.getElementById('app').innerHTML = `
     <div class="q-header">
-      <span>السؤال ${current + 1} من ${quizQuestions.length}</span>
+      ${headerLeft}
       <span class="num-badge">#${q.num}</span>
     </div>
     <div class="progress"><div class="progress-bar" style="width:${pct}%"></div></div>
@@ -250,12 +312,34 @@ function renderQuestion() {
       `).join('')}
     </div>
     <div class="feedback" id="fb"></div>
-    <button class="btn" id="nextBtn" >التالي →</button>
-    <button class="btn secondary" onclick="if(confirm('إنهاء الكويز الآن؟')) endQuiz()">إنهاء الكويز</button>
+    <button class="btn" id="nextBtn" disabled>التالي →</button>
+    <button class="btn secondary"
+      onclick="${reviewMode ? 'endQuiz()' : `if(confirm('إنهاء الكويز الآن؟')) endQuiz()`}">
+      ${reviewMode ? '📊 عرض الإحصائيات' : 'إنهاء الكويز'}
+    </button>
   `;
 
   document.querySelectorAll('.option').forEach(el => el.onclick = () => checkAnswer(el, q));
-  document.getElementById('nextBtn').onclick = () => { current++; renderQuestion(); };
+
+  document.getElementById('nextBtn').onclick = () => {
+    if (reviewMode) {
+      // روح لأول سؤال متروك بعد الحالي
+      let next = -1;
+      for (let i = current + 1; i < quizQuestions.length; i++) {
+        if (!quizState[i].answered) { next = i; break; }
+      }
+      if (next === -1) {
+        reviewMode = false;
+        endQuiz();
+        return;
+      }
+      current = next;
+      renderQuestion();
+      return;
+    }
+    current++;
+    renderQuestion();
+  };
 }
 
 async function checkAnswer(el, q) {
@@ -292,7 +376,9 @@ async function checkAnswer(el, q) {
   }
 
   if (isCorrect) score += q.mark || 1;
-
+  quizState[current].answered = true;
+  quizState[current].correct = isCorrect;
+  quizState[current].picked = picked;
   document.querySelectorAll('.option').forEach(o => {
     const i = parseInt(o.dataset.index);
     if (i === correctIndex) o.classList.add('correct');
@@ -306,30 +392,80 @@ async function checkAnswer(el, q) {
   fb.classList.add('show');
   document.getElementById('nextBtn').disabled = false;
 }
-
 function endQuiz() {
-  const attempted = current + (answered ? 1 : 0);
-  quizQuestions = quizQuestions.slice(0, attempted);
-  current = quizQuestions.length;
-  renderResult();
-}
+  const total = quizQuestions.length;
+  const answeredCount = quizState.filter(s => s.answered).length;
+  const skipped = total - answeredCount;
+  const correct = quizState.filter(s => s.correct).length;
+  const wrong = answeredCount - correct;
 
-function renderResult() {
   const totalMarks = quizQuestions.reduce((s, q) => s + (q.mark || 1), 0);
-  const pct = totalMarks ? Math.round((score / totalMarks) * 100) : 0;
-  const msg = pct >= 80 ? '🎉 ممتاز!' : pct >= 60 ? '👍 جيد' : pct >= 40 ? '📖 راجع أكثر' : '📚 حاول مرة أخرى';
+  const earned = quizQuestions.reduce(
+    (s, q, i) => s + (quizState[i].correct ? (q.mark || 1) : 0), 0
+  );
+  const pct = totalMarks ? Math.round((earned / totalMarks) * 100) : 0;
+  const msg = pct >= 80 ? '🎉 ممتاز!' : pct >= 60 ? '👍 جيد'
+            : pct >= 40 ? '📖 راجع أكثر' : '📚 حاول مرة أخرى';
 
   document.getElementById('app').innerHTML = `
-    <div class="result">
-      <h1>النتيجة</h1>
-      <div class="score">${score} / ${totalMarks}</div>
-      <div class="pct">${pct}% — ${msg}</div>
-      <button class="btn" onclick="renderSetup()">🔄 كويز جديد</button>
-      <button class="btn secondary" onclick="location.reload()">إعادة تحميل البيانات</button>
+    <h1>📊 إحصائيات الكويز</h1>
+
+    <div class="stats-grid">
+      <div class="stat-card">
+        <div class="stat-num">${total}</div>
+        <div class="stat-label">إجمالي الأسئلة</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-num" style="color:#10b981">${answeredCount}</div>
+        <div class="stat-label">أسئلة مجابة</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-num" style="color:#fbbf24">${skipped}</div>
+        <div class="stat-label">أسئلة متروكة</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-num" style="color:#10b981">${correct}</div>
+        <div class="stat-label">إجابات صحيحة</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-num" style="color:#ef4444">${wrong}</div>
+        <div class="stat-label">إجابات خاطئة</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-num">${earned}/${totalMarks}</div>
+        <div class="stat-label">الدرجة (${pct}%)</div>
+      </div>
     </div>
+
+    <div style="text-align:center; font-size:1.2rem; color:#38bdf8; margin:10px 0">
+      ${msg}
+    </div>
+
+    ${skipped > 0 ? `
+      <div class="skipped-notice">
+        ⚠️ لديك <strong>${skipped}</strong> سؤال متروك.<br>
+        هل تريد الرجوع للإجابة عليها؟
+        <button class="btn" style="margin-top:12px" onclick="returnToSkipped()">
+          ↩️ الرجوع للأسئلة المتروكة
+        </button>
+      </div>
+    ` : `
+      <div class="success-notice">
+        ✅ أجبت على جميع الأسئلة!
+      </div>
+    `}
+
+    <button class="btn secondary" onclick="renderSetup()">🔄 كويز جديد</button>
   `;
 }
 
+function returnToSkipped() {
+  const firstSkipped = quizState.findIndex(s => !s.answered);
+  if (firstSkipped === -1) return;
+  reviewMode = true;
+  current = firstSkipped;
+  renderQuestion();
+}
 function esc(s) {
   return String(s).replace(/[&<>"']/g, c =>
     ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]));
